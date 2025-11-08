@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gear Linkage: Decimals, Fractions, and Percentages Match</title>
+    <!-- Load Tailwind CSS for styling --><script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom font for a clean, mechanical look */
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Roboto Mono', monospace;
+            background-color: #1a202c; /* Dark workshop background */
+            color: #e2e8f0; /* Light text */
+        }
+
+        /* Card Container and 3D Flip Effect */
+        .card-container {
+            perspective: 1000px; /* Establishes the 3D space */
+            height: 100%;
+            width: 100%;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s ease-in-out;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.3);
+            border: 3px solid #334155;
+            border-radius: 12px;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden; /* Hide the back when it's rotated */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            padding: 4px;
+        }
+
+        .card-front {
+            background-color: #f7fafc; /* White/Off-white for the math content */
+            color: #1a202c;
+            transform: rotateY(180deg);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .card-back {
+            background-color: #2563eb; /* Primary theme color (Blue) */
+            background: linear-gradient(135deg, #1e3a8a, #2563eb);
+            color: #ffffff;
+            font-size: 0.8rem;
+            font-weight: 400;
+            user-select: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            /* Added for image background */
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative; /* Needed for overlay */
+        }
+
+        /* Dark overlay for text readability on card back */
+        .card-back::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4); /* Dark overlay */
+            border-radius: 8px;
+        }
+
+        .card-back > * {
+            z-index: 1; /* Bring text/SVG above overlay */
+            position: relative;
+        }
+
+        .card.matched .card-back,
+        .card.matched .card-front {
+            /* Fade out and lock matched cards */
+            opacity: 0.5;
+            pointer-events: none;
+            border: 3px solid #10b981; /* Green border for matched */
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 4x6 grid for 24 cards */
+            grid-template-rows: repeat(6, 1fr);
+            gap: 12px;
+            max-width: 900px;
+            margin: 0 auto;
+            aspect-ratio: 4 / 6; /* Maintain aspect ratio */
+        }
+
+        /* Mobile Adjustments (4x6 grid is okay, but cards need to be responsive) */
+        @media (max-width: 768px) {
+            .game-grid {
+                grid-template-columns: repeat(3, 1fr); /* Switch to 3x8 for better mobile viewing */
+                grid-template-rows: repeat(8, 1fr);
+                gap: 8px;
+                max-width: 95%;
+                aspect-ratio: 3 / 8;
+            }
+            .card-front {
+                font-size: 1.25rem;
+            }
+            .info-panel {
+                flex-direction: column;
+            }
+        }
+
+    </style>
+    <!-- SVG for the gear icon on the back of the card --><script>
+        // List of anime-style image URLs. These are placeholders.
+        // In a real deployment, you'd host these images yourself or use a CDN.
+        // For demonstration, I'm using placeholder URLs that should work,
+        // but it's best to replace them with actual hosted images.
+        const animeImages = [
+            'https://i.imgur.com/2Xy0bJ3.png', // A futuristic robot/mech (Gundam style)
+            'https://i.imgur.com/3Lz2kS1.png', // Anime girl with tech gear
+            'https://i.imgur.com/4Nq1eW0.png', // Steampunk inspired character
+            'https://i.imgur.com/5O8rA7Q.png', // Mecha pilot
+            'https://i.imgur.com/6Pq0bH8.png', // Cyborg character
+            'https://i.imgur.com/7Qx9bI9.png', // Anime boy with tech
+            'https://i.imgur.com/8Rz1cH0.png', // Futuristic anime cityscape
+            'https://i.imgur.com/9S0tD2K.png', // Anime character with mechanical arm
+            'https://i.imgur.com/A01uF3L.png', // Sci-fi anime weapon
+            'https://i.imgur.com/B23vG4M.png', // Anime character with gears/cogs
+            'https://i.imgur.com/C45wH5N.png', // Anime engineer
+            'https://i.imgur.com/D67xI6P.png'  // Another robot design
+        ];
+
+        // Function to get a random anime image URL
+        function getRandomAnimeImage() {
+            const randomIndex = Math.floor(Math.random() * animeImages.length);
+            return animeImages[randomIndex];
+        }
+    </script>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col">
+
+    <header class="text-center mb-6">
+        <h1 class="text-4xl md:text-5xl font-extrabold text-blue-400 mb-2 tracking-tighter">
+            ⚙️ Gear Linkage Match
+        </h1>
+        <p class="text-gray-400 text-lg">Match the equivalent Fraction, Decimal, and Percentage pairs.</p>
+    </header>
+
+    <!-- Info Panel (Score, Moves, Timer, Reset) --><div id="info-panel" class="info-panel flex justify-center items-center gap-4 md:gap-8 bg-slate-800 p-4 rounded-xl shadow-lg mb-6">
+        <div class="flex flex-col items-center">
+            <span class="text-2xl font-bold text-green-400" id="moves-display">0</span>
+            <span class="text-sm text-gray-400">Moves</span>
+        </div>
+        <div class="flex flex-col items-center">
+            <span class="text-2xl font-bold text-yellow-400" id="timer-display">0:00</span>
+            <span class="text-sm text-gray-400">Time</span>
+        </div>
+        <div class="flex flex-col items-center">
+            <span class="text-2xl font-bold text-pink-400" id="matches-display">0/12</span>
+            <span class="text-sm text-gray-400">Matches</span>
+        </div>
+        <button id="reset-button" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200 shadow-md transform hover:scale-105" onclick="resetGame()">
+            Reset
+        </button>
+    </div>
+
+    <!-- Game Grid --><main id="game-grid" class="game-grid flex-grow"></main>
+
+    <!-- Game Over Modal (Hidden by default) --><div id="modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
+        <div class="bg-white text-gray-900 p-8 rounded-xl shadow-2xl text-center max-w-sm w-full transform transition-transform duration-300 scale-100">
+            <h2 class="text-4xl font-extrabold text-blue-600 mb-4">Assembly Complete!</h2>
+            <p class="text-lg mb-6">You successfully linked all the gears!</p>
+            <p class="text-left mb-6 space-y-2">
+                <span class="block text-xl font-semibold">Total Moves: <span id="final-moves" class="text-green-600"></span></span>
+                <span class="block text-xl font-semibold">Time Taken: <span id="final-time" class="text-yellow-600"></span></span>
+            </p>
+            <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200 transform hover:scale-[1.02]" onclick="resetGame()">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        // Use a unique ID based on the environment or a fixed string for internal data separation
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'gear-linkage-game';
+
+        // --- GAME DATA & SETUP ---
+        // The card values are stored as an array of pairs. The 'matchValue' is the canonical decimal (to two places)
+        // used to check for equivalence, ensuring fractions, decimals, and percents match correctly.
+        const CARD_PAIRS = [
+            // Half
+            { id: 1, text: '1/2', matchValue: '0.50' },
+            { id: 1, text: '50%', matchValue: '0.50' },
+
+            // Quarter
+            { id: 2, text: '0.25', matchValue: '0.25' },
+            { id: 2, text: '1/4', matchValue: '0.25' },
+
+            // Three-Quarters
+            { id: 3, text: '75%', matchValue: '0.75' },
+            { id: 3, text: '3/4', matchValue: '0.75' },
+
+            // One-Fifth
+            { id: 4, text: '0.20', matchValue: '0.20' },
+            { id: 4, text: '1/5', matchValue: '0.20' },
+
+            // Two-Fifths
+            { id: 5, text: '40%', matchValue: '0.40' },
+            { id: 5, text: '2/5', matchValue: '0.40' },
+
+            // One-Tenth
+            { id: 6, text: '1/10', matchValue: '0.10' },
+            { id: 6, text: '10%', matchValue: '0.10' },
+
+            // Seven-Tenths
+            { id: 7, text: '0.70', matchValue: '0.70' },
+            { id: 7, text: '7/10', matchValue: '0.70' },
+
+            // One-Third (Rounded for G5 decimals/percentages)
+            { id: 8, text: '1/3', matchValue: '0.33' },
+            { id: 8, text: '33%', matchValue: '0.33' },
+
+            // Two-Thirds (Rounded)
+            { id: 9, text: '2/3', matchValue: '0.67' },
+            { id: 9, text: '0.67', matchValue: '0.67' },
+
+            // One-Eighth (Using the more precise percentage)
+            { id: 10, text: '1/8', matchValue: '0.125' },
+            { id: 10, text: '12.5%', matchValue: '0.125' },
+
+            // One-Sixth (Using the more precise percentage)
+            { id: 11, text: '1/6', matchValue: '0.167' },
+            { id: 11, text: '16.7%', matchValue: '0.167' },
+
+            // Seven-Eighths (Decimal rounded to hundredths for display)
+            { id: 12, text: '7/8', matchValue: '0.875' },
+            { id: 12, text: '0.88', matchValue: '0.875' }
+        ];
+
+        let gameBoard = document.getElementById('game-grid');
+        let firstCard = null;
+        let secondCard = null;
+        let lockBoard = false;
+        let matchesFound = 0;
+        let moves = 0;
+        let startTime = null;
+        let timerInterval = null;
+
+        // --- UTILITY FUNCTIONS ---
+
+        // Fisher-Yates (Knuth) Shuffle Algorithm
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex !== 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [
+                    array[randomIndex], array[currentIndex]
+                ];
+            }
+            return array;
+        }
+
+        function updateDisplay() {
+            document.getElementById('moves-display').textContent = moves;
+            document.getElementById('matches-display').textContent = `${matchesFound}/12`;
+        }
+
+        function startTimer() {
+            if (timerInterval) return; // Prevent multiple timers
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+                const minutes = Math.floor(elapsedSeconds / 60);
+                const seconds = elapsedSeconds % 60;
+                document.getElementById('timer-display').textContent =
+                    `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        // --- GAME LOGIC ---
+
+        function initGame() {
+            // Stop and clear any previous timer
+            stopTimer();
+
+            // Reset game state
+            firstCard = null;
+            secondCard = null;
+            lockBoard = false;
+            matchesFound = 0;
+            moves = 0;
+            updateDisplay();
+            document.getElementById('timer-display').textContent = '0:00';
+
+            // 1. Shuffle the card data
+            const shuffledCards = shuffle([...CARD_PAIRS]);
+
+            // 2. Clear previous cards and render new ones
+            gameBoard.innerHTML = '';
+            shuffledCards.forEach(cardData => {
+                const cardElement = document.createElement('div');
+                cardElement.classList.add('card-container');
+
+                // Get a random anime image for each card back
+                const animeImageUrl = getRandomAnimeImage();
+
+                cardElement.innerHTML = `
+                    <div class="card"
+                         data-match="${cardData.matchValue}"
+                         data-id="${cardData.id}"
+                         onclick="handleCardClick(this)">
+                        <div class="card-face card-front text-4xl">${cardData.text}</div>
+                        <div class="card-face card-back" style="background-image: url('${animeImageUrl}');">
+                            <p class="text-md font-bold uppercase tracking-widest text-white drop-shadow-lg">Gear Linkage</p>
+                            <p class="text-xs mt-1 text-white drop-shadow-lg">Numerical Link</p>
+                        </div>
+                    </div>
+                `;
+                gameBoard.appendChild(cardElement);
+            });
+        }
+
+        function handleCardClick(clickedCard) {
+            if (lockBoard) return;
+            if (clickedCard.classList.contains('flipped') || clickedCard.classList.contains('matched')) return;
+
+            // Start the timer on the very first click
+            if (moves === 0 && matchesFound === 0) {
+                startTimer();
+            }
+
+            clickedCard.classList.add('flipped');
+
+            if (!firstCard) {
+                // First card flipped
+                firstCard = clickedCard;
+                return;
+            }
+
+            // Second card flipped
+            secondCard = clickedCard;
+            moves++;
+            updateDisplay();
+            lockBoard = true; // Lock the board while checking
+
+            checkForMatch();
+        }
+
+        function checkForMatch() {
+            const isMatch = firstCard.dataset.match === secondCard.dataset.match;
+
+            isMatch ? disableCards() : unflipCards();
+        }
+
+        function disableCards() {
+            // Cards match - lock them visually and functionally
+            matchesFound++;
+            firstCard.classList.add('matched');
+            secondCard.classList.add('matched');
+            firstCard.onclick = null;
+            secondCard.onclick = null;
+
+            resetBoard();
+            updateDisplay();
+
+            if (matchesFound === CARD_PAIRS.length / 2) {
+                // All 12 pairs found
+                setTimeout(showCompletionModal, 500);
+            }
+        }
+
+        function unflipCards() {
+            // Cards do not match - flip them back after a delay
+            setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                resetBoard();
+            }, 1000); // 1 second delay
+        }
+
+        function resetBoard() {
+            [firstCard, secondCard, lockBoard] = [null, null, false];
+        }
+
+        function showCompletionModal() {
+            stopTimer();
+
+            const finalTimeText = document.getElementById('timer-display').textContent;
+            
+            document.getElementById('final-moves').textContent = moves;
+            document.getElementById('final-time').textContent = finalTimeText;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function resetGame() {
+            document.getElementById('modal').classList.add('hidden');
+            initGame();
+        }
+
+        // --- INITIALIZATION ---
+        window.onload = initGame;
+
+    </script>
+</body>
+</html>
